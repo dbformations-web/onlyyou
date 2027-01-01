@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OnlyYou — Édition Privée</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: #0d0d11;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    header {
+      width: 100%;
+      max-width: 420px;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #222;
+    }
+    .logo { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.5px; color: #ff3b5c; display: flex; align-items: center; gap: 6px; }
+    .badge { font-size: 0.75rem; background: #1e1e26; padding: 4px 10px; border-radius: 99px; color: #aaa; }
+
+    /* Zone des cartes */
+    #card-container {
+      position: relative;
+      width: 92vw;
+      max-width: 390px;
+      height: 64dvh;
+      margin-top: 10px;
+    }
+    .card {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #1a1a22;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      transition: transform 0.35s ease, opacity 0.35s ease;
+    }
+    .card img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .card-overlay {
+      position: relative;
+      padding: 24px 20px 20px;
+      background: linear-gradient(transparent, rgba(0,0,0,0.88) 45%, #000 100%);
+    }
+    .card-title { font-size: 1.5rem; font-weight: 700; display: flex; align-items: baseline; gap: 8px; }
+    .card-title span { font-weight: 400; color: #ccc; font-size: 1.25rem; }
+    .card-tag { display: inline-block; margin: 6px 0 8px; font-size: 0.75rem; color: #ff3b5c; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+    .card-bio { font-size: 0.92rem; line-height: 1.4; color: #e2e2e2; }
+
+    /* Boutons d'action */
+    .actions {
+      width: 100%;
+      max-width: 320px;
+      display: flex;
+      justify-content: space-around;
+      padding: 16px 0 24px;
+    }
+    .btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: none;
+      font-size: 1.8rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+      transition: transform 0.15s ease;
+    }
+    .btn:active { transform: scale(0.92); }
+    .btn-nope { background: #1e1e26; color: #ff5b5b; border: 1px solid #333; }
+    .btn-like { background: linear-gradient(135deg, #ff3b5c, #d91e41); color: #fff; }
+
+    /* Modal Match */
+    #match-modal, #chat-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(10,10,14,0.96);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 24px;
+      text-align: center;
+    }
+    #match-modal.active, #chat-modal.active { display: flex; }
+    .match-title { font-size: 2.3rem; font-weight: 800; color: #ff3b5c; margin-bottom: 10px; font-style: italic; }
+    .match-sub { color: #ccc; font-size: 1rem; margin-bottom: 24px; }
+    .match-img { width: 140px; height: 140px; border-radius: 50%; object-fit: cover; border: 3px solid #ff3b5c; margin-bottom: 24px; }
+    .btn-primary {
+      width: 100%; max-width: 300px; padding: 14px; border-radius: 99px; border: none;
+      background: linear-gradient(135deg, #ff3b5c, #d91e41); color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; margin-bottom: 12px;
+    }
+    .btn-secondary {
+      width: 100%; max-width: 300px; padding: 12px; border-radius: 99px; border: 1px solid #444;
+      background: transparent; color: #ccc; font-size: 0.9rem; cursor: pointer;
+    }
+
+    /* Tchat intégré */
+    #chat-modal { justify-content: space-between; padding: 0; }
+    .chat-header {
+      width: 100%; max-width: 480px; padding: 14px 16px; background: #16161d;
+      display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #262630;
+    }
+    .chat-user { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+    .chat-user img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 2px solid #ff3b5c; }
+    .chat-messages {
+      width: 100%; max-width: 480px; flex: 1; padding: 16px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px; text-align: left;
+    }
+    .msg { max-width: 80%; padding: 10px 14px; border-radius: 16px; font-size: 0.92rem; line-height: 1.4; }
+    .msg-them { background: #23232e; align-self: flex-start; border-bottom-left-radius: 4px; }
+    .msg-me { background: #ff3b5c; color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .chat-input-bar {
+      width: 100%; max-width: 480px; padding: 12px 16px; background: #16161d;
+      display: flex; gap: 8px; border-top: 1px solid #262630;
+    }
+    .chat-input-bar input {
+      flex: 1; padding: 12px 16px; border-radius: 99px; border: 1px solid #333;
+      background: #0d0d11; color: #fff; outline: none; font-size: 0.95rem;
+    }
+    .chat-input-bar button {
+      padding: 0 18px; border-radius: 99px; border: none; background: #ff3b5c; color: #fff; font-weight: 700; cursor: pointer;
+    }
+    .whatsapp-hint {
+      font-size: 0.75rem; color: #888; text-align: center; padding: 4px 10px 8px;
+    }
+    .whatsapp-hint a { color: #25D366; text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">🔥 OnlyYou</div>
+    <div class="badge">Montargis • 0 km</div>
+  </header>
+
+  <div id="card-container"></div>
+
+  <div class="actions">
+    <button class="btn btn-nope" onclick="swipe('left')">✕</button>
+    <button class="btn btn-like" onclick="swipe('right')">♥</button>
+  </div>
+
+  <!-- Écran Match -->
+  <div id="match-modal">
+    <div class="match-title">It's a Match !</div>
+    <div class="match-sub" id="match-text">Tu as flashé sur ce profil… et il a déjà été prévenu.</div>
+    <img id="match-img" class="match-img" src="" alt="Match" />
+    <button class="btn-primary" onclick="openChat()">Lui envoyer un message</button>
+    <button class="btn-secondary" onclick="closeMatch()">Continuer à swiper</button>
+  </div>
+
+  <!-- Écran Tchat -->
+  <div id="chat-modal">
+    <div class="chat-header">
+      <div class="chat-user">
+        <img id="chat-avatar" src="" alt="" />
+        <span id="chat-name"></span>
+      </div>
+      <button class="btn-secondary" style="width:auto; padding:6px 14px;" onclick="closeChat()">Retour</button>
+    </div>
+
+    <div class="chat-messages" id="chat-messages"></div>
+
+    <div style="width:100%; max-width:480px; background:#16161d;">
+      <div class="chat-input-bar">
+        <input type="text" id="chat-input" placeholder="Écris ton message à ton match..." onkeydown="if(event.key==='Enter') sendMessage()" />
+        <button onclick="sendMessage()">Envoyer</button>
+      </div>
+      <div class="whatsapp-hint">
+        Transmis par e-mail — <a id="wa-link" href="#" target="_blank">Ou continue sur WhatsApp 💬</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ⚙️ CONFIGURATION
+    const TON_EMAIL = "db.formations@gmail.com"; // <--- Remplace par ton adresse e-mail
+    const TON_NUMERO_WHATSAPP = "33650535609"; // Ton numéro configuré
+
+    // 🎭 LES 5 PROFILS (Jeu de rôle — Prénoms de séducteur)
+    const profiles = [
+      {
+        name: "Gabriel",
+        age: 41,
+        tag: "Le Mentor • Autorité & Pédagogie",
+        bio: "J'ai un faible pour les esprits brillants et les élèves appliquées. Je donne les consignes, je garde le contrôle du rythme et je félicite toujours quand la leçon est parfaitement sue.",
+        img: "0xjpgx720ae4.jpg",
+        opener: "Bonsoir, Ky… Tu as donc choisi Gabriel. J'espère que tu as bien retenu ta leçon de la semaine, car ce soir j'ai envie de vérifier ce que tu as vraiment appris."
+      },
+      {
+        name: "Soren",
+        age: 41,
+        tag: "L'Athlète • Endurance & Intensité",
+        bio: "J'aime les défis qui font monter la température et les regards qui ne cillent pas. Beaucoup d'endurance, zéro retenue, et un goût prononcé pour l'effort partagé.",
+        img: "REFDDB1002.jpg",
+        opener: "Tu as envie de te dépenser un peu demain soir ? Avec Soren, le rythme ne ralentit jamais… Dis-moi si tu es prête à suivre la cadence."
+      },
+      {
+        name: "Lorenzo",
+        age: 41,
+        tag: "Le Chef • Épicurien & Sensuel",
+        bio: "Je maîtrise les cuissons lentes, les saveurs qui réchauffent et l'art de faire patienter avant le dessert. Assieds-toi, commande ce que tu veux… je m'occupe du reste.",
+        img: "content_5c0f92_extra.jpg",
+        opener: "Benvenuta, Ky. Tu as choisi Lorenzo : tu as bon goût. Demain soir, tu n'auras qu'à te laisser servir… Tu as faim de quoi en premier ?"
+      },
+      {
+        name: "Dante",
+        age: 41,
+        tag: "L'Artisan • Précision & Mains expertes",
+        bio: "Je suis plutôt silencieux, observateur et très habile de mes mains. J'aime comprendre ce qui résiste et trouver exactement le point de tension à relâcher.",
+        img: "output_be1ed7_revised.jpg",
+        opener: "Intéressant que tu te sois arrêtée sur Dante… Je n'aime pas parler pour rien. Dis-moi juste ce que tu veux que je fasse en premier demain soir."
+      },
+      {
+        name: "Victor",
+        age: 41,
+        tag: "L'Inconnu • Édition Privée",
+        bio: "Tu n'es pas ici par hasard. Quelqu'un t'a déjà réservé une table, un chauffeur et une nuit entière. La seule question, c'est : sauras-tu rester dans ton rôle jusqu'au bout ?",
+        img: "attachment_0ab73a_4.jpg",
+        opener: "Tu as fini par tomber sur Victor, Ky. Pour demain soir, oublie tout ce que tu sais sur moi… Tu viens dîner avec un inconnu qui sait exactement ce que tu aimes."
+      }
+    ];
+
+    let currentIndex = 0;
+    let activeProfile = null;
+    const container = document.getElementById("card-container");
+
+    function renderCard() {
+      container.innerHTML = "";
+      if (currentIndex >= profiles.length) {
+        currentIndex = 0; // Boucle infinie
+      }
+      const p = profiles[currentIndex];
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <img src="${p.img}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/400x600/1a1a22/ff3b5c?text=${encodeURIComponent(p.name)}'" />
+        <div class="card-overlay">
+          <div class="card-title">${p.name} <span>${p.age}</span></div>
+          <div class="card-tag">${p.tag}</div>
+          <div class="card-bio">${p.bio}</div>
+        </div>
+      `;
+      container.appendChild(card);
+    }
+
+    function sendEmailNotification(subject, message) {
+      fetch(`https://formsubmit.co/ajax/${TON_EMAIL}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({
+          _subject: subject,
+          Profil: activeProfile ? activeProfile.name : "Inconnu",
+          Message: message,
+          Heure: new Date().toLocaleString("fr-FR")
+        })
+      }).catch(err => console.log("Info envoi:", err));
+    }
+
+    function swipe(direction) {
+      const card = container.querySelector(".card");
+      if (!card) return;
+      activeProfile = profiles[currentIndex];
+
+      card.style.transform = direction === "right"
+        ? "translateX(130%) rotate(18deg)"
+        : "translateX(-130%) rotate(-18deg)";
+      card.style.opacity = "0";
+
+      setTimeout(() => {
+        if (direction === "right") {
+          sendEmailNotification(
+            `🔥 NOUVEAU MATCH avec "${activeProfile.name}" !`,
+            `Ky vient de liker le profil "${activeProfile.name}" (${activeProfile.tag}).`
+          );
+          document.getElementById("match-img").src = activeProfile.img;
+          document.getElementById("match-text").textContent = `Tu as matché avec ${activeProfile.name}. Il a été prévenu !`;
+          document.getElementById("match-modal").classList.add("active");
+        }
+        currentIndex++;
+        renderCard();
+      }, 300);
+    }
+
+    function closeMatch() {
+      document.getElementById("match-modal").classList.remove("active");
+    }
+
+    function openChat() {
+      closeMatch();
+      document.getElementById("chat-avatar").src = activeProfile.img;
+      document.getElementById("chat-name").textContent = activeProfile.name;
+      document.getElementById("wa-link").href = `https://wa.me/${TON_NUMERO_WHATSAPP}?text=${encodeURIComponent("Match " + activeProfile.name + " : ")}`;
+
+      const msgs = document.getElementById("chat-messages");
+      msgs.innerHTML = `<div class="msg msg-them">${activeProfile.opener}</div>`;
+      document.getElementById("chat-modal").classList.add("active");
+    }
+
+    function closeChat() {
+      document.getElementById("chat-modal").classList.remove("active");
+    }
+
+    function sendMessage() {
+      const input = document.getElementById("chat-input");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const msgs = document.getElementById("chat-messages");
+      msgs.innerHTML += `<div class="msg msg-me">${text}</div>`;
+      input.value = "";
+      msgs.scrollTop = msgs.scrollHeight;
+
+      sendEmailNotification(
+        `💬 Message de Ky à "${activeProfile.name}"`,
+        text
+      );
+
+      // Ouvre WhatsApp avec le message pré-rempli
+      window.open(`https://wa.me/${TON_NUMERO_WHATSAPP}?text=${encodeURIComponent(`[${activeProfile.name}] ${text}`)}`, "_blank");
+
+      setTimeout(() => {
+        msgs.innerHTML += `<div class="msg msg-them">Message bien reçu, Ky… Je garde ça en tête pour demain soir. — ${activeProfile.name}</div>`;
+        msgs.scrollTop = msgs.scrollHeight;
+      }, 900);
+    }
+
+    renderCard();
+  </script>
+</body>
+</html>
